@@ -1,0 +1,142 @@
+# ESPHome 2026.11.3 baseline for ESP32-S3-DevKitC-1 N16R8, push-to-talk variant.
+substitutions:
+  mic_ws: GPIO4
+  mic_bclk: GPIO5
+  mic_data: GPIO6
+  amp_ws: GPIO15
+  amp_bclk: GPIO16
+  amp_data: GPIO17
+  mute_key: GPIO7
+  muted_led: GPIO8
+  talk_key: GPIO18
+
+esphome:
+  name: s3-ptt-voice
+  friendly_name: S3 Local Voice
+  min_version: 2026.11.3
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+api:
+  encryption:
+    key: !secret api_noise_key
+ota:
+  - platform: esphome
+    password: !secret ota_password
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2s_audio:
+  - id: mic_bus
+    i2s_lrclk_pin: ${mic_ws}
+    i2s_bclk_pin: ${mic_bclk}
+  - id: amp_bus
+    i2s_lrclk_pin: ${amp_ws}
+    i2s_bclk_pin: ${amp_bclk}
+
+microphone:
+  - platform: i2s_audio
+    id: capture_mic
+    i2s_audio_id: mic_bus
+    adc_type: external
+    i2s_din_pin: ${mic_data}
+    pdm: false
+    channel: left
+    sample_rate: 16000
+    bits_per_sample: 32bit
+
+speaker:
+  - platform: i2s_audio
+    id: amp_spk
+    i2s_audio_id: amp_bus
+    dac_type: external
+    i2s_dout_pin: ${amp_data}
+    channel: mono
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    i2s_comm_fmt: stand_i2s
+
+media_player:
+  - platform: speaker
+    id: announcements
+    name: Local Voice Announcements
+    announcement_pipeline:
+      speaker: amp_spk
+      format: FLAC
+      num_channels: 1
+      sample_rate: 16000
+    buffer_size: 96000
+    volume_initial: 25%
+
+output:
+  - platform: gpio
+    id: mute_indicator
+    pin: ${muted_led}
+
+switch:
+  - platform: template
+    id: mic_muted
+    name: Software Mic Mute
+    optimistic: true
+    restore_mode: ALWAYS_ON
+    turn_on_action:
+      - voice_assistant.stop:
+      - output.turn_on: mute_indicator
+    turn_off_action:
+      - output.turn_off: mute_indicator
+
+binary_sensor:
+  - platform: gpio
+    id: mute_button
+    pin:
+      number: ${mute_key}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+      - delayed_off: 30ms
+    on_press:
+      - switch.toggle: mic_muted
+
+  - platform: gpio
+    id: talk_button
+    pin:
+      number: ${talk_key}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+      - delayed_off: 30ms
+    on_press:
+      - if:
+          condition:
+            and:
+              - switch.is_off: mic_muted
+              - voice_assistant.connected:
+              - not:
+                  voice_assistant.is_running:
+          then:
+            - voice_assistant.start:
+
+voice_assistant:
+  id: assist
+  microphone: capture_mic
+  media_player: announcements
+  use_wake_word: false
+  on_client_disconnected:
+    - voice_assistant.stop:

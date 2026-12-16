@@ -1,0 +1,69 @@
+[
+  {
+    "type": "mcp",
+    "session_id": "demo-001",
+    "payload": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2024-11-05",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "lab-gateway",
+          "version": "1.0.0"
+        }
+      }
+    }
+  },
+  {
+    "type": "mcp",
+    "session_id": "demo-001",
+    "payload": {
+      "jsonrpc": "2.0",
+      "method": "notifications/initialized"
+    }
+  },
+  {
+    "type": "mcp",
+    "session_id": "demo-001",
+    "payload": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/list",
+      "params": {}
+    }
+  },
+  {
+    "type": "mcp",
+    "session_id": "demo-001",
+    "payload": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "tools/call",
+      "params": {
+        "name": "self.bench_indicator.set_relay",
+        "arguments": {
+          "enabled": true
+        }
+      }
+    }
+  },
+  {
+    "type": "mcp",
+    "session_id": "demo-001",
+    "payload": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "applied: relay on; output unverified"
+          }
+        ],
+        "isError": false
+      }
+    }
+  }
+]
